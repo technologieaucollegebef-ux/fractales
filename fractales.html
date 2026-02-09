@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Fractales Interactif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563; 
+        }
+        
+        /* Slider Accent Color override for wider browser support */
+        input[type=range] {
+            accent-color: #10b981; /* emerald-500 */
+        }
+        
+        .pattern-grid-lg {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white font-sans h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="flex-none p-4 bg-gray-800 border-b border-gray-700 flex justify-between items-center shadow-md z-10">
+        <div class="flex items-center gap-2">
+            <i data-lucide="refresh-cw" class="w-6 h-6 text-emerald-400"></i>
+            <h1 class="text-xl font-bold tracking-wider">Générateur de Fractales</h1>
+        </div>
+        <div class="text-xs text-gray-400 hidden sm:block">
+            Algorithmes récursifs (HTML/JS)
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Controls Sidebar -->
+        <aside class="w-80 bg-gray-800/90 border-r border-gray-700 p-6 flex flex-col gap-6 overflow-y-auto backdrop-blur-sm z-10 shadow-xl">
+            
+            <!-- Type Selector -->
+            <div class="space-y-3">
+                <label class="text-sm font-semibold text-gray-300 uppercase tracking-wide">Type de Fractale</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-tree" class="type-btn p-2 rounded text-sm transition-all bg-emerald-600 text-white shadow-lg ring-2 ring-emerald-400" onclick="setFractalType('tree')">Arbre</button>
+                    <button id="btn-koch" class="type-btn p-2 rounded text-sm transition-all bg-gray-700 text-gray-300 hover:bg-gray-600" onclick="setFractalType('koch')">Flocon</button>
+                    <button id="btn-sierpinski" class="type-btn p-2 rounded text-sm transition-all bg-gray-700 text-gray-300 hover:bg-gray-600" onclick="setFractalType('sierpinski')">Triangle</button>
+                </div>
+            </div>
+
+            <div class="h-px bg-gray-700"></div>
+
+            <!-- Sliders -->
+            <div class="space-y-6">
+                
+                <!-- Depth Control -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-300 flex items-center gap-2"><i data-lucide="maximize" class="w-3.5 h-3.5"></i> Profondeur</span>
+                        <span id="val-depth" class="font-mono text-emerald-400">10</span>
+                    </div>
+                    <input type="range" id="input-depth" min="0" max="14" value="10" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                    <p class="text-xs text-gray-500 italic">Attention : une grande profondeur augmente les calculs.</p>
+                </div>
+
+                <!-- Angle Control -->
+                <div id="control-angle" class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-300 flex items-center gap-2"><i data-lucide="settings" class="w-3.5 h-3.5"></i> Angle</span>
+                        <span id="val-angle" class="font-mono text-emerald-400">20°</span>
+                    </div>
+                    <input type="range" id="input-angle" min="0" max="180" value="20" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                    
+                    <div class="flex items-center gap-2 mt-2">
+                        <input type="checkbox" id="input-anim" class="w-4 h-4 rounded border-gray-600 text-emerald-500 focus:ring-emerald-500 bg-gray-700">
+                        <label for="input-anim" class="text-xs text-gray-300 cursor-pointer select-none">Animer avec le vent</label>
+                    </div>
+                </div>
+
+                <!-- Size Control -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-300 flex items-center gap-2"><i data-lucide="minimize" class="w-3.5 h-3.5"></i> Taille de base</span>
+                        <span id="val-length" class="font-mono text-emerald-400">120px</span>
+                    </div>
+                    <input type="range" id="input-length" min="10" max="200" value="120" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                </div>
+                
+                <!-- Width Control -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-300 flex items-center gap-2"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i> Épaisseur</span>
+                        <span id="val-width" class="font-mono text-emerald-400">2px</span>
+                    </div>
+                    <input type="range" id="input-width" min="0.5" max="10" step="0.5" value="2" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+            </div>
+
+            <div class="h-px bg-gray-700"></div>
+
+            <!-- Colors -->
+            <div class="space-y-3">
+                <label class="text-sm font-semibold text-gray-300 uppercase tracking-wide">Palette de couleurs</label>
+                <div class="flex gap-4">
+                    <div class="flex flex-col gap-1 w-full">
+                        <span class="text-xs text-gray-400">Début</span>
+                        <input type="color" id="input-color-start" value="#00ffcc" class="w-full h-8 bg-transparent cursor-pointer rounded overflow-hidden">
+                    </div>
+                    <div class="flex flex-col gap-1 w-full">
+                        <span class="text-xs text-gray-400">Fin</span>
+                        <input type="color" id="input-color-end" value="#ff00cc" class="w-full h-8 bg-transparent cursor-pointer rounded overflow-hidden">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-4 text-xs text-gray-500 border-t border-gray-700">
+                <div class="flex gap-2 items-start">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <p id="info-text">Chaque branche crée 2 nouvelles branches plus petites.</p>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Canvas Area -->
+        <main class="flex-1 relative bg-gray-950 overflow-hidden" id="canvas-container">
+            <div class="absolute inset-0 flex items-center justify-center pattern-grid-lg text-gray-800 opacity-20 pointer-events-none"></div>
+            <canvas id="fractalCanvas" class="block w-full h-full"></canvas>
+        </main>
+    </div>
+
+    <script>
+        // --- Configuration & State ---
+        const state = {
+            type: 'tree', // 'tree', 'koch', 'sierpinski'
+            depth: 10,
+            angle: 20,
+            length: 120,
+            colorStart: '#00ffcc',
+            colorEnd: '#ff00cc',
+            lineWidth: 2,
+            isAnimating: false,
+            animationSpeed: 0.5,
+            canvasSize: { width: 800, height: 600 }
+        };
+
+        const canvas = document.getElementById('fractalCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // --- DOM Elements ---
+        const els = {
+            depth: document.getElementById('input-depth'),
+            depthVal: document.getElementById('val-depth'),
+            angle: document.getElementById('input-angle'),
+            angleVal: document.getElementById('val-angle'),
+            anim: document.getElementById('input-anim'),
+            length: document.getElementById('input-length'),
+            lengthVal: document.getElementById('val-length'),
+            width: document.getElementById('input-width'),
+            widthVal: document.getElementById('val-width'),
+            colorStart: document.getElementById('input-color-start'),
+            colorEnd: document.getElementById('input-color-end'),
+            infoText: document.getElementById('info-text'),
+            controlAngle: document.getElementById('control-angle'),
+            btns: {
+                tree: document.getElementById('btn-tree'),
+                koch: document.getElementById('btn-koch'),
+                sierpinski: document.getElementById('btn-sierpinski')
+            }
+        };
+
+        // --- Utilities ---
+        const toRad = (deg) => (deg * Math.PI) / 180;
+
+        const interpolateColor = (color1, color2, factor) => {
+            if (factor > 1) factor = 1;
+            if (factor < 0) factor = 0;
+            
+            const r1 = parseInt(color1.substring(1, 3), 16);
+            const g1 = parseInt(color1.substring(3, 5), 16);
+            const b1 = parseInt(color1.substring(5, 7), 16);
+
+            const r2 = parseInt(color2.substring(1, 3), 16);
+            const g2 = parseInt(color2.substring(3, 5), 16);
+            const b2 = parseInt(color2.substring(5, 7), 16);
+
+            const r = Math.round(r1 + factor * (r2 - r1));
+            const g = Math.round(g1 + factor * (g2 - g1));
+            const b = Math.round(b1 + factor * (b2 - b1));
+
+            return `rgb(${r}, ${g}, ${b})`;
+        };
+
+        // --- Drawing Algorithms ---
+
+        // 1. Arbre
+        const drawTree = (x, y, len, ang, currentDepth, maxDepth) => {
+            ctx.beginPath();
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(toRad(ang));
+            
+            const colorFactor = 1 - (currentDepth / maxDepth);
+            ctx.strokeStyle = interpolateColor(state.colorStart, state.colorEnd, colorFactor);
+            ctx.lineWidth = currentDepth * (state.lineWidth / 4);
+            
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -len);
+            ctx.stroke();
+
+            if (currentDepth > 0) {
+                drawTree(0, -len, len * 0.75, -state.angle, currentDepth - 1, maxDepth);
+                drawTree(0, -len, len * 0.75, state.angle, currentDepth - 1, maxDepth);
+            }
+            
+            ctx.restore();
+        };
+
+        // 2. Flocon de Koch
+        const drawKochLine = (p1, p2, currentDepth, maxDepth) => {
+            if (currentDepth === 0) {
+                // Pour le dernier niveau, on utilise la couleur start->end globale ou une couleur fixe
+                // Ici pour simplifier : gradient basé sur la profondeur originale (pas dispo ici facilement sans passer param)
+                // On va utiliser un mix simple
+                ctx.strokeStyle = interpolateColor(state.colorStart, state.colorEnd, 0.5);
+                ctx.lineWidth = state.lineWidth;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+                return;
+            }
+
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            
+            const p3 = { x: p1.x + dx / 3, y: p1.y + dy / 3 };
+            const p5 = { x: p1.x + (dx * 2) / 3, y: p1.y + (dy * 2) / 3 };
+            
+            const xx = p3.x + (dx / 3) * Math.cos(toRad(-60)) - (dy / 3) * Math.sin(toRad(-60));
+            const yy = p3.y + (dx / 3) * Math.sin(toRad(-60)) + (dy / 3) * Math.cos(toRad(-60));
+            const p4 = { x: xx, y: yy };
+
+            drawKochLine(p1, p3, currentDepth - 1, maxDepth);
+            drawKochLine(p3, p4, currentDepth - 1, maxDepth);
+            drawKochLine(p4, p5, currentDepth - 1, maxDepth);
+            drawKochLine(p5, p2, currentDepth - 1, maxDepth);
+        };
+
+        const drawKochSnowflake = (width, height, currentDepth) => {
+            const size = state.length * 3;
+            const h = size * (Math.sqrt(3) / 2);
+            
+            const p1 = { x: width / 2 - size / 2, y: height / 2 + h / 3 };
+            const p2 = { x: width / 2 + size / 2, y: height / 2 + h / 3 };
+            const p3 = { x: width / 2, y: height / 2 - (2 * h) / 3 };
+
+            drawKochLine(p1, p3, currentDepth, currentDepth);
+            drawKochLine(p3, p2, currentDepth, currentDepth);
+            drawKochLine(p2, p1, currentDepth, currentDepth);
+        };
+
+        // 3. Sierpinski
+        const drawSierpinski = (p1, p2, p3, currentDepth, maxDepth) => {
+            if (currentDepth === 0) {
+                ctx.fillStyle = interpolateColor(state.colorStart, state.colorEnd, 0.5);
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.lineTo(p3.x, p3.y);
+                ctx.fill();
+                return;
+            }
+
+            const mid1 = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+            const mid2 = { x: (p2.x + p3.x) / 2, y: (p2.y + p3.y) / 2 };
+            const mid3 = { x: (p1.x + p3.x) / 2, y: (p1.y + p3.y) / 2 };
+
+            drawSierpinski(p1, mid1, mid3, currentDepth - 1, maxDepth);
+            drawSierpinski(mid1, p2, mid2, currentDepth - 1, maxDepth);
+            drawSierpinski(mid3, mid2, p3, currentDepth - 1, maxDepth);
+        };
+
+        const initSierpinski = (width, height, currentDepth) => {
+             const size = state.length * 4;
+             const h = size * (Math.sqrt(3) / 2);
+             
+             const p1 = { x: width / 2, y: height / 2 - (2 * h) / 3 };
+             const p2 = { x: width / 2 - size / 2, y: height / 2 + h / 3 };
+             const p3 = { x: width / 2 + size / 2, y: height / 2 + h / 3 };
+
+             drawSierpinski(p1, p2, p3, currentDepth, currentDepth);
+        }
+
+        // --- Main Draw Loop ---
+        const draw = () => {
+            // Setup Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Draw based on type
+            if (state.type === 'tree') {
+                drawTree(canvas.width / 2, canvas.height, state.length, 0, state.depth, state.depth);
+            } else if (state.type === 'koch') {
+                drawKochSnowflake(canvas.width, canvas.height, state.depth);
+            } else if (state.type === 'sierpinski') {
+                initSierpinski(canvas.width, canvas.height, state.depth);
+            }
+        };
+
+        // --- Interaction Logic ---
+        
+        const updateUI = () => {
+            // Update Active Buttons
+            ['tree', 'koch', 'sierpinski'].forEach(t => {
+                const btn = els.btns[t];
+                if (state.type === t) {
+                    btn.className = "type-btn p-2 rounded text-sm transition-all bg-emerald-600 text-white shadow-lg ring-2 ring-emerald-400";
+                } else {
+                    btn.className = "type-btn p-2 rounded text-sm transition-all bg-gray-700 text-gray-300 hover:bg-gray-600";
+                }
+            });
+
+            // Update Visibility of Angle Control
+            if (state.type === 'tree') {
+                els.controlAngle.classList.remove('hidden');
+                els.controlAngle.classList.add('block');
+            } else {
+                els.controlAngle.classList.remove('block');
+                els.controlAngle.classList.add('hidden');
+            }
+
+            // Update Info Text
+            const info = {
+                tree: "Chaque branche crée 2 nouvelles branches plus petites.",
+                koch: "Chaque segment de ligne est divisé en 4 segments pour former une pointe.",
+                sierpinski: "Divise un triangle en 4 sous-triangles et vide celui du centre."
+            };
+            els.infoText.textContent = info[state.type];
+
+            // Update Input Values Display
+            els.depthVal.textContent = state.depth;
+            els.angleVal.textContent = Math.round(state.angle) + "°";
+            els.lengthVal.textContent = state.length + "px";
+            els.widthVal.textContent = state.width + "px";
+
+            // Update Input Attributes (Limits)
+            els.depth.value = state.depth;
+            els.angle.value = state.angle;
+            els.length.value = state.length;
+            els.width.value = state.lineWidth;
+            
+            // Limit depth max based on type
+            let maxDepth = 12;
+            if (state.type === 'koch') maxDepth = 6;
+            if (state.type === 'sierpinski') maxDepth = 8;
+            els.depth.max = maxDepth;
+            
+            draw();
+        };
+
+        window.setFractalType = (type) => {
+            state.type = type;
+            state.isAnimating = false;
+            els.anim.checked = false;
+            
+            // Set reasonable defaults per type
+            if (type === 'tree') { state.depth = 10; state.angle = 20; }
+            if (type === 'koch') { state.depth = 4; state.angle = 60; }
+            if (type === 'sierpinski') { state.depth = 5; state.angle = 0; }
+            
+            updateUI();
+        };
+
+        // Event Listeners
+        els.depth.addEventListener('input', (e) => { state.depth = parseInt(e.target.value); updateUI(); });
+        els.length.addEventListener('input', (e) => { state.length = parseInt(e.target.value); updateUI(); });
+        els.width.addEventListener('input', (e) => { state.lineWidth = parseFloat(e.target.value); updateUI(); });
+        els.colorStart.addEventListener('input', (e) => { state.colorStart = e.target.value; draw(); });
+        els.colorEnd.addEventListener('input', (e) => { state.colorEnd = e.target.value; draw(); });
+        
+        els.angle.addEventListener('input', (e) => { 
+            state.angle = parseFloat(e.target.value); 
+            state.isAnimating = false; // Stop anim on manual adjust
+            els.anim.checked = false;
+            updateUI(); 
+        });
+
+        els.anim.addEventListener('change', (e) => {
+            state.isAnimating = e.target.checked;
+            if (state.isAnimating) animateLoop();
+        });
+
+        // Resize Logic
+        const handleResize = () => {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw();
+        };
+        window.addEventListener('resize', handleResize);
+
+        // Animation Loop
+        const animateLoop = () => {
+            if (!state.isAnimating || state.type !== 'tree') return;
+            
+            // Simple sway effect
+            const time = Date.now() / 500;
+            // Base angle + sway
+            // We modify state.angle directly for visual update, but might drift
+            // To keep it simple like React version:
+            state.angle += Math.sin(time) * 0.5; 
+            
+            // Update UI slider to match (optional but nice)
+            els.angle.value = state.angle;
+            els.angleVal.textContent = Math.round(state.angle) + "°";
+            
+            draw();
+            requestAnimationFrame(animateLoop);
+        };
+
+        // Init
+        lucide.createIcons();
+        handleResize(); // Initial draw
+        updateUI();
+
+    </script>
+</body>
+</html>
